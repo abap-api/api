@@ -1,0 +1,7 @@
+INTERFACE zapi_if_types PUBLIC.
+  TYPES ty_exidv TYPE c LENGTH 20.
+  TYPES ty_matnr TYPE c LENGTH 40.
+  TYPES ty_werks TYPE c LENGTH 4.
+  TYPES ty_unit TYPE c LENGTH 3.
+  TYPES ty_quantity TYPE p LENGTH 13 DECIMALS 3.
+ENDINTERFACE.
