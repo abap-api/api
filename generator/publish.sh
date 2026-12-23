@@ -10,16 +10,16 @@ fi
 refs=()
 for branch in standard cloud; do
   tree=$(bash generator/build.sh "$branch")
-  parent=()
+  set --
   old="refs/remotes/origin/$branch"
   if git show-ref --verify --quiet "$old"; then
     if [[ $(git rev-parse "$old^{tree}") == "$tree" ]]; then
       echo "$branch is up to date"
       continue
     fi
-    parent=(-p "$old")
+    set -- -p "$old"
   fi
-  commit=$(git commit-tree "$tree" "${parent[@]}" -m "Build $branch from $source_sha")
+  commit=$(git commit-tree "$tree" "$@" -m "Build $branch from $source_sha")
   refs+=("$commit:refs/heads/$branch")
 done
 if (( ${#refs[@]} )); then
