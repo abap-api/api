@@ -2,6 +2,7 @@
 # Test the selected installation tree, including only its platform-specific files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 generator/hu/generate.py --check
 tree=$(bash generator/build.sh "$1")
 case "$1" in
   standard) version=v702 ;;
@@ -26,3 +27,4 @@ JSON
 ../node_modules/.bin/abaplint
 ../node_modules/.bin/abap_transpile ../transpile.json
 node out/index.mjs
+node ../hu-http.mjs

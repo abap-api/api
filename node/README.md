@@ -8,3 +8,5 @@ npm ci --prefix node --ignore-scripts
 bash node/check.sh standard
 bash node/check.sh cloud
 ```
+
+The checks also verify generated files and run hu-http.mjs. This test opens a temporary loopback HTTP listener on a system-assigned port, runs the transpiled client and dispatcher, then closes the listener. It requires no SAP credentials.

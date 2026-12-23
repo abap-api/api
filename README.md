@@ -2,7 +2,7 @@
 
 One abapGit repository for technical utilities and business objects. The installation branch selects the ABAP platform. Applications will choose embedded, remote or mock access at runtime.
 
-**Status** — The first working example creates and packs handling units in an in-memory mock. SAP embedded execution and HTTP transport are not implemented.
+**Status** — The HU example supports local and remote execution against an in-memory mock. The generated ABAP client and dispatcher are tested over HTTP using Node.js. SAP destination adapters, HTTP service bindings and live SAP postings are still pending.
 
 ## Installation branches
 
@@ -64,3 +64,28 @@ ENDIF.
 - Supply exactly one of `iv_exidv` (number) and `io_exidv` (typed handle). A handle must point to an earlier create in the same active transaction. Use the number after commit.
 - Results are pending until commit or rollback. Check `result->is_error` and `result->message` after commit. A failed operation cancels the entire batch. Call `api->rollback( )` to discard a pending batch.
 - Each mock instance owns its data. It validates required fields, HU existence and positive quantities. It does not simulate SAP customizing, inventory or locking.
+
+## Try the generated HU client and dispatcher
+
+Use this initialization in place of `api = zapi_cl_business=>mock( )` in the example above.
+
+```abap
+DATA transport TYPE REF TO zapi_cl_hu_loopback.
+CREATE OBJECT transport.
+api = zapi_cl_business=>remote( transport ).
+```
+
+The loopback passes JSON to the generated dispatcher in memory. One commit sends the entire batch. The client converts the reference to a one-based operation number and the field name. The dispatcher recreates the typed handle for that request and calls the same HU interface. The server owns the executor.
+
+For an HTTP deployment, implement [zapi_if_transport](src/remote/zapi_if_transport.intf.abap) for your destination. On the backend, pass the authenticated request body and a server-selected executor to [zapi_cl_dispatch_hu](src/server/common/zapi_cl_dispatch_hu.clas.abap). Handle authorization before dispatch. A lost response can leave the outcome unknown. Do not retry a posting automatically.
+
+### Regeneration on main
+
+The [business interface](src/business/zapi_if_sd_hu.intf.abap) declares the operations and result field. Run these commands on main after editing the contract.
+
+```sh
+python3 generator/hu/generate.py
+python3 generator/hu/generate.py --check
+```
+
+Commit the generated ABAP and abapGit metadata together with the interface. CI rejects stale files and runs a loopback test and a localhost HTTP test on both installation variants. See the [HU generator notes](https://github.com/abap-api/api/tree/main/generator/hu) for the supported contract.
