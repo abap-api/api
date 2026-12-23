@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Test the selected installation tree, including only its platform-specific files.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tree=$(bash generator/build.sh "$1")
+case "$1" in
+  standard) version=v702 ;;
+  cloud) version=Cloud ;;
+esac
+run=$(mktemp -d node/run-XXXXXXXX)
+trap 'rm -rf "$run"' EXIT
+git archive "$tree" src | tar -xf - -C "$run"
+cd "$run"
+cat > abaplint.json <<JSON
+{
+  "global": {"files": "/src/**/*.*"},
+  "syntax": {"version": "$version", "errorNamespace": "^Z"},
+  "rules": {
+    "check_syntax": true,
+    "parser_error": true,
+    "implement_methods": true,
+    "check_ddic": true
+  }
+}
+JSON
+../node_modules/.bin/abaplint
+../node_modules/.bin/abap_transpile ../transpile.json
+node out/index.mjs

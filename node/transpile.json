@@ -1,0 +1,11 @@
+{
+  "input_folder": "src",
+  "output_folder": "out",
+  "libs": [],
+  "write_unit_tests": true,
+  "options": {
+    "addCommonJS": true,
+    "ignoreSyntaxCheck": false,
+    "kernel": {"allow": []}
+  }
+}
