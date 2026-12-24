@@ -3,9 +3,9 @@
  <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
   <asx:values>
    <VSEOCLASS>
-    <CLSNAME>ZAPI_CL_DISPATCH_HU</CLSNAME>
+    <CLSNAME>ZAPI_CL_MM_MAT_READ_RESULT</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>HU request dispatcher</DESCRIPT>
+    <DESCRIPT>ABAP API - mm mat read result</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

@@ -6,7 +6,10 @@ CLASS zapi_cl_wire DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS take IMPORTING literal TYPE string RETURNING VALUE(ok) TYPE abap_bool.
     METHODS text IMPORTING max_length TYPE i RETURNING VALUE(value) TYPE string.
     METHODS done RETURNING VALUE(ok) TYPE abap_bool.
-    CLASS-METHODS valid_quantity IMPORTING VALUE(input) TYPE string RETURNING VALUE(ok) TYPE abap_bool.
+    METHODS expect IMPORTING literal TYPE string.
+    METHODS reject.
+    CLASS-METHODS valid_number IMPORTING VALUE(input) TYPE string digits TYPE i scale TYPE i
+      RETURNING VALUE(ok) TYPE abap_bool.
     CLASS-METHODS quote IMPORTING VALUE(input) TYPE string RETURNING VALUE(value) TYPE string.
     DATA failed TYPE abap_bool READ-ONLY.
   PRIVATE SECTION.
@@ -69,18 +72,35 @@ CLASS zapi_cl_wire IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
-  METHOD valid_quantity.
+  METHOD expect.
+    IF take( literal ) = abap_false.
+      reject( ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD reject.
+    failed = abap_true.
+  ENDMETHOD.
+
+  METHOD valid_number.
     DATA whole TYPE string.
     DATA fraction TYPE string.
+    DATA negative TYPE abap_bool.
     IF input IS NOT INITIAL AND input(1) = '-'.
+      negative = abap_true.
       input = input+1.
     ENDIF.
     SPLIT input AT '.' INTO whole fraction.
-    IF whole IS INITIAL OR whole CN '0123456789' OR strlen( whole ) > 22.
+    IF whole IS INITIAL OR whole CN '0123456789' OR strlen( whole ) > digits.
       RETURN.
     ENDIF.
+    IF digits = 10 AND scale = 0 AND strlen( whole ) = 10.
+      IF whole > '2147483648' OR ( whole = '2147483648' AND negative = abap_false ).
+        RETURN.
+      ENDIF.
+    ENDIF.
     IF input CS '.'.
-      IF fraction IS INITIAL OR fraction CN '0123456789' OR strlen( fraction ) > 3.
+      IF fraction IS INITIAL OR fraction CN '0123456789' OR strlen( fraction ) > scale.
         RETURN.
       ENDIF.
     ENDIF.

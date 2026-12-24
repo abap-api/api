@@ -3,9 +3,9 @@
  <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
   <asx:values>
    <VSEOINTERF>
-    <CLSNAME>ZAPI_IF_HU_EXECUTOR</CLSNAME>
+    <CLSNAME>ZAPI_IF_MM_MAT</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>ABAP API - hu executor</DESCRIPT>
+    <DESCRIPT>ABAP API - mm mat</DESCRIPT>
     <EXPOSURE>2</EXPOSURE>
     <STATE>1</STATE>
     <UNICODE>X</UNICODE>
