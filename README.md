@@ -4,7 +4,7 @@
 
 One abapGit repository for technical utilities and business objects. The installation branch selects the ABAP platform. The factory selects direct mock execution or a remote client.
 
-**Status** — Material lookup, HU creation and packing can share one transaction. The generated ABAP client and dispatcher are tested over HTTP using Node.js. SAP destination adapters, HTTP service bindings and live SAP postings are still pending.
+**Status** — Material lookup, HU creation and packing can share one transaction. The generated ABAP client and dispatcher are tested over HTTP using Node.js. See the [SAP integration preview](SAP.md) for destination clients, HTTP service base classes and the experimental Standard ABAP batch executor. These adapters require SAP-side verification and configuration.
 
 ## Installation branches
 
