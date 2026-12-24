@@ -21,6 +21,8 @@ INTERFACE zapi_if_batch PUBLIC.
       io_matnr TYPE i,
       iv_quantity TYPE zapi_if_types=>ty_quantity,
       iv_unit TYPE zapi_if_types=>ty_unit,
+      iv_werks TYPE zapi_if_types=>ty_werks,
+      has_werks TYPE abap_bool,
     END OF ty_sd_hu_pack_material,
     BEGIN OF ty_operation,
       kind TYPE string,

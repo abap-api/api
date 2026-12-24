@@ -7,6 +7,7 @@ CLASS ltcl_hu DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
     DATA packed TYPE REF TO zapi_cl_result.
     DATA outcome TYPE REF TO zapi_cl_result.
     METHODS setup.
+    METHODS injected_backend FOR TESTING.
     METHODS mixed FOR TESTING.
     METHODS direct FOR TESTING.
     METHODS remote FOR TESTING.
@@ -42,6 +43,25 @@ CLASS ltcl_hu IMPLEMENTATION.
     READ TABLE transport->backend->sd_hu->items INDEX 1 INTO item.
     ASSERT item-iv_exidv = created->exidv.
     ASSERT item-iv_quantity = 10.
+  ENDMETHOD.
+
+  METHOD injected_backend.
+    DATA missing TYPE REF TO zapi_if_batch.
+    DATA item TYPE zapi_if_batch=>ty_sd_hu_pack_material.
+    api = zapi_cl_business=>embedded( mock ).
+    api->begin( ).
+    created = api->sd_hu( )->create( iv_vhilm = 'PAL' iv_werks = '1000' ).
+    api->sd_hu( )->pack_material( io_exidv = created->ref_exidv( )
+      iv_matnr = '4711' iv_quantity = 5 iv_unit = 'ST' iv_werks = '1000' ).
+    outcome = api->commit( ).
+    ASSERT outcome->is_error = abap_false.
+    READ TABLE mock->sd_hu->items INDEX 1 INTO item.
+    ASSERT item-has_werks = abap_true.
+    ASSERT item-iv_werks = '1000'.
+    api = zapi_cl_business=>embedded( missing ).
+    created = api->sd_hu( )->create( iv_vhilm = 'PAL' iv_werks = '1000' ).
+    ASSERT created->is_error = abap_true.
+    ASSERT created->exidv IS INITIAL.
   ENDMETHOD.
 
   METHOD mixed.

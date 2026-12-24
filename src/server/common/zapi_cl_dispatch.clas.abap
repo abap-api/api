@@ -84,6 +84,10 @@ CLASS zapi_cl_dispatch IMPLEMENTATION.
           op-sd_hu_pack_material-iv_quantity = zapi_cl_codec=>read_quantity( wire ).
           wire->expect( ',"iv_unit":' ).
           op-sd_hu_pack_material-iv_unit = zapi_cl_codec=>read_unit( wire ).
+          IF wire->take( ',"iv_werks":' ) = abap_true.
+            op-sd_hu_pack_material-has_werks = abap_true.
+            op-sd_hu_pack_material-iv_werks = zapi_cl_codec=>read_werks( wire ).
+          ENDIF.
         WHEN OTHERS.
           RETURN.
       ENDCASE.
