@@ -41,9 +41,12 @@ CLASS zapi_cl_mock_sd_hu IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD pack_material.
-    READ TABLE staged WITH TABLE KEY exidv = op-iv_exidv TRANSPORTING NO FIELDS.
+    DATA header TYPE ty_hu.
+    READ TABLE staged WITH TABLE KEY exidv = op-iv_exidv INTO header.
     IF sy-subrc <> 0.
       error = 'Handling unit not found'.
+    ELSEIF op-has_werks = abap_true AND op-iv_werks <> header-werks.
+      error = 'Plant does not match HU creation'.
     ELSEIF op-iv_matnr IS INITIAL OR op-iv_quantity <= 0 OR op-iv_unit IS INITIAL.
       error = 'Material, positive quantity and unit are required'.
     ELSE.
