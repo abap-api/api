@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 tree=$(bash generator/build.sh standard)
-run=$(mktemp -d node/run-XXXXXXXX)
+run=$(mktemp -d "$PWD/node/run-XXXXXXXX")
 trap 'rm -rf "$run"' EXIT
 git archive "$tree" src | tar -xf - -C "$run"
 mkdir -p node/public

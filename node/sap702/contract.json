@@ -1,0 +1,38 @@
+{
+  "elements": {"MATNR": 18, "MATKL": 9, "WERKS_D": 4, "EXIDV": 20},
+  "tables": {
+    "MARA": {"MATNR": "MATNR", "MATKL": "MATKL"},
+    "MAKT": {"MATNR": "MATNR", "SPRAS": "LANG 1", "MAKTX": "CHAR 40"},
+    "MARD": {"MATNR": "MATNR", "WERKS": "WERKS_D", "LABST": "QUAN 13 3"}
+  },
+  "structures": {
+    "BAPIHUHDRPROPOSAL": {"PACK_MAT": "MATNR", "PLANT": "WERKS_D"},
+    "BAPIHUITMPROPOSAL": {
+      "PLANT": "WERKS_D", "HU_ITEM_TYPE": "CHAR 1", "PACK_QTY": "QUAN 15 3",
+      "BASE_UNIT_QTY": "UNIT 3", "MATERIAL": "MATNR"
+    }
+  },
+  "functions": {
+    "CONVERSION_EXIT_MATN1_INPUT": {
+      "EXPORTING": {"INPUT": "CLIKE"}, "IMPORTING": {"OUTPUT": "MATNR"},
+      "require": ["INPUT", "OUTPUT"]
+    },
+    "BAPI_HU_CREATE": {
+      "EXPORTING": {"HEADERPROPOSAL": "BAPIHUHDRPROPOSAL"},
+      "IMPORTING": {"HUKEY": "EXIDV"},
+      "TABLES": {"RETURN": "BAPIRET2"},
+      "require": ["HEADERPROPOSAL", "HUKEY", "RETURN"]
+    },
+    "BAPI_HU_PACK": {
+      "EXPORTING": {"HUKEY": "EXIDV", "ITEMPROPOSAL": "BAPIHUITMPROPOSAL"},
+      "TABLES": {"RETURN": "BAPIRET2"},
+      "require": ["HUKEY", "ITEMPROPOSAL", "RETURN"]
+    },
+    "BAPI_TRANSACTION_COMMIT": {
+      "EXPORTING": {"WAIT": "ABAP_BOOL"}, "IMPORTING": {"RETURN": "BAPIRET2"},
+      "require": ["WAIT", "RETURN"]
+    },
+    "BAPI_TRANSACTION_ROLLBACK": {},
+    "HU_PACKING_REFRESH": {}
+  }
+}

@@ -20,7 +20,12 @@ jobs:
         with:
           persist-credentials: false
       - run: npm ci --prefix node --ignore-scripts
-      - run: bash node/check.sh ${{ matrix.target }}
+      - name: ABAP 7.02 strict syntax, ECC contracts and tests
+        if: matrix.target == 'standard'
+        run: bash node/check.sh standard
+      - name: ABAP Cloud syntax and tests
+        if: matrix.target == 'cloud'
+        run: bash node/check.sh cloud
 
   publish:
     needs: verify

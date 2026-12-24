@@ -7,7 +7,6 @@ if not Path('src').is_dir() or not Path.cwd().name.startswith('run-'):
 if sys.argv[1] == 'lint':
     # Only the handler entry points. Referenced SAP objects remain external.
     for name, params in [
-        ('if_http_extension', 'server TYPE REF TO if_http_server'),
         ('if_http_service_extension', 'request TYPE REF TO if_web_http_request response TYPE REF TO if_web_http_response')]:
         Path('src', name+'.intf.abap').write_text(
             f'INTERFACE {name} PUBLIC.\n  METHODS handle_request IMPORTING {params}.\nENDINTERFACE.\n')
