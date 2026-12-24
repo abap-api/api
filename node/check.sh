@@ -2,7 +2,7 @@
 # Test the selected installation tree, including only its platform-specific files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-python3 generator/hu/generate.py --check
+python3 generator/generate.py --check
 tree=$(bash generator/build.sh "$1")
 case "$1" in
   standard) version=v702 ;;
@@ -28,3 +28,8 @@ JSON
 ../node_modules/.bin/abap_transpile ../transpile.json
 node out/index.mjs
 node ../hu-http.mjs
+# A third contract exercises discovery without modifying the shipped distributions.
+python3 ../extension.py
+../node_modules/.bin/abaplint
+../node_modules/.bin/abap_transpile ../transpile.json
+node out/index.mjs --filter ltcl_extension

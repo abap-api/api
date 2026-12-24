@@ -1,34 +1,51 @@
-CLASS zapi_cl_remote_hu DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS zapi_cl_remote DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
-    INTERFACES zapi_if_hu_executor.
+    INTERFACES zapi_if_batch.
     METHODS constructor IMPORTING io_transport TYPE REF TO zapi_if_transport.
   PRIVATE SECTION.
     DATA transport TYPE REF TO zapi_if_transport.
 ENDCLASS.
 
-CLASS zapi_cl_remote_hu IMPLEMENTATION.
+CLASS zapi_cl_remote IMPLEMENTATION.
   METHOD constructor.
     transport = io_transport.
   ENDMETHOD.
 
-  METHOD zapi_if_hu_executor~execute.
-    DATA op TYPE zapi_if_hu_executor=>ty_operation.
+  METHOD zapi_if_batch~execute.
+    DATA op TYPE zapi_if_batch=>ty_operation.
     DATA body TYPE string.
     DATA reply TYPE string.
     DATA wire TYPE REF TO zapi_cl_wire.
-    DATA slots TYPE zapi_if_hu_executor=>ty_numbers.
-    DATA number TYPE zapi_if_types=>ty_@FIELD@.
+    DATA slots TYPE zapi_if_batch=>ty_operations.
     DATA message TYPE string.
-    CLEAR et_numbers.
-    ev_error = 'Invalid HU request'.
+    DATA family TYPE string.
+    DATA obj TYPE string.
+    DATA method_name TYPE string.
+    CLEAR et_replies.
+    ev_error = 'Invalid batch request'.
     IF transport IS NOT BOUND OR it_operations IS INITIAL OR lines( it_operations ) > 1000.
       RETURN.
     ENDIF.
-    body = '{"api":"sd_hu/1","operations":['.
+    LOOP AT it_operations INTO op.
+      SPLIT op-kind AT '.' INTO obj method_name.
+      IF family IS INITIAL.
+        family = obj.
+      ELSEIF family <> obj.
+        family = 'business'.
+        EXIT.
+      ENDIF.
+    ENDLOOP.
+    body = '{"api":"' && family && '/1","operations":['.
     LOOP AT it_operations INTO op.
       IF sy-tabix > 1.
         body = body && ','.
       ENDIF.
+      SPLIT op-kind AT '.' INTO obj method_name.
+      body = body && '{'.
+      IF family = 'business'.
+        body = body && '"object":"' && obj && '",'.
+      ENDIF.
+      body = body && '"method":"' && method_name && '"'.
       CASE op-kind.
 @ENCODE@
         WHEN OTHERS.
@@ -37,13 +54,16 @@ CLASS zapi_cl_remote_hu IMPLEMENTATION.
       body = body && '}'.
     ENDLOOP.
     body = body && ']}'.
+    IF strlen( body ) > 1048576.
+      RETURN.
+    ENDIF.
     CLEAR ev_error.
     transport->post( EXPORTING iv_body = body IMPORTING ev_body = reply ev_error = ev_error ).
     IF ev_error IS NOT INITIAL.
       RETURN.
     ENDIF.
 
-    ev_error = 'Invalid HU response. Commit status unknown'.
+    ev_error = 'Invalid response. Commit status unknown'.
     CREATE OBJECT wire EXPORTING body = reply.
     IF wire->take( '{"error":' ) = abap_true.
       message = wire->text( 1024 ).
@@ -52,21 +72,19 @@ CLASS zapi_cl_remote_hu IMPLEMENTATION.
       ENDIF.
       RETURN.
     ENDIF.
-    IF wire->take( '{"results":[' ) = abap_false.
-      RETURN.
-    ENDIF.
+    wire->expect( '{"results":[' ).
     LOOP AT it_operations INTO op.
-      IF sy-tabix > 1 AND wire->take( ',' ) = abap_false.
-        RETURN.
+      IF sy-tabix > 1.
+        wire->expect( ',' ).
       ENDIF.
-      CLEAR number.
       CASE op-kind.
-@RESULTS@
+@READ@
       ENDCASE.
-      APPEND number TO slots.
+      APPEND op TO slots.
     ENDLOOP.
-    IF wire->take( ']}' ) = abap_true AND wire->done( ) = abap_true.
-      et_numbers = slots.
+    wire->expect( ']}' ).
+    IF wire->done( ) = abap_true.
+      et_replies = slots.
       CLEAR ev_error.
     ENDIF.
   ENDMETHOD.

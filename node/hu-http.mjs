@@ -7,8 +7,8 @@ import {pathToFileURL} from "node:url";
 await import(pathToFileURL(resolve("out/init.mjs")));
 const {Classes, types} = globalThis.abap;
 const obj = value => new types.ABAPObject().set(value);
-const mock = await new Classes.ZAPI_CL_MOCK_HU().constructor_();
-const dispatch = async body => (await Classes.ZAPI_CL_DISPATCH_HU.dispatch({
+const mock = await new Classes.ZAPI_CL_MOCK_BATCH().constructor_();
+const dispatch = async body => (await Classes.ZAPI_CL_DISPATCH.dispatch({
   iv_body: new types.String().set(body), io_executor: obj(mock)
 })).get();
 const requests = [];
@@ -56,13 +56,13 @@ try {
   assert.equal(result.is_error.get(), ' ', result.message.get());
   assert.equal(requests.length, 1);
   assert.deepEqual(requests[0].operations[2].io_exidv, {operation:"1",field:"exidv"});
-  const item = mock.items.array()[0].get();
-  assert.equal(item.exidv.get(), first.exidv.get());
-  assert.equal(item.matnr.get().trim(), 'A "B" \\ C');
-  assert.equal(item.quantity.get(), 1.125);
+  const item = mock.sd_hu.get().items.array()[0].get();
+  assert.equal(item.iv_exidv.get(), first.exidv.get());
+  assert.equal(item.iv_matnr.get().trim(), 'A "B" \\ C');
+  assert.equal(item.iv_quantity.get(), 1.125);
   const direct = await pack({iv_exidv: second.exidv}, 2);
   assert.equal(direct.is_error.get(), ' ', direct.message.get());
-  assert.equal(mock.items.array()[1].get().exidv.get(), second.exidv.get());
+  assert.equal(mock.sd_hu.get().items.array()[1].get().iv_exidv.get(), second.exidv.get());
   await api.zapi_if_business$begin();
   const bad = await create();
   await pack({io_exidv: await bad.ref_exidv()}, 0);
@@ -77,8 +77,8 @@ try {
     assert.notEqual(invalid, valid);
     assert.ok(JSON.parse(await dispatch(invalid)).error, invalid);
   }
-  assert.equal(mock.headers.array().length, 2);
-  assert.equal(mock.items.array().length, 2);
+  assert.equal(mock.sd_hu.get().headers.array().length, 2);
+  assert.equal(mock.sd_hu.get().items.array().length, 2);
   transport.zapi_if_transport$post = async ({ev_body}) => ev_body.set('{"results":[]}');
   const malformed = await create();
   assert.equal(malformed.is_error.get(), 'X');
