@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ABAP API · Interaktive Demo</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><nav><strong><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#204ad9"/><path d="M7 25 16 10h5l-9 15zm10 0 6-10 6 10h-5l-1-2-1 2z" fill="white"/></svg>ABAP API</strong><a href="#generator">Generator</a><a href="https://github.com/abap-api/api">GitHub ↗</a></nav></header>
+<main>
+<section class="hero">
+<div class="eyebrow"><i></i> Interaktive Demo</div>
+<h1>Drei Aufrufe, eine Buchung.</h1>
+<p>Lies ein Material, lege eine Versandeinheit (HU) an und packe die gewünschte Menge hinein. Erst beim Commit führt die API alle drei Schritte gemeinsam aus.</p>
+</section>
+<section class="board">
+<form id="form">
+<div class="heading"><b>Ausführung</b><div class="modes" aria-label="Ausführung">
+<button type="button" id="remote" aria-pressed="true">Remote</button><button type="button" id="local" aria-pressed="false">Direkt</button></div></div>
+<p id="explain">Der Client sendet alle drei Schritte als ein JSON-Paket an den Dispatcher. Beides läuft hier im Browser.</p>
+<div class="steps">
+<div class="step"><span>1</span><label for="material">Material lesen</label>
+<select id="material"><option value="4711">4711 · Sechskantschraube M8</option><option value="4712">4712 · Unterlegscheibe M8</option></select></div>
+<div class="step"><span>2</span><b>HU anlegen</b>
+<div class="box"><svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 11 20 3l16 8v17l-16 9L4 28z" fill="#dee8ff" stroke="#264cca" stroke-width="1.5"/><path d="m4 11 16 9 16-9M20 20v17M12 7l16 9v7" stroke="#264cca" fill="none" stroke-width="1.5"/></svg><div>Palette <small>Werk 1000 · PAL</small></div></div></div>
+<div class="step"><span>3</span><label for="qty">Material packen</label>
+<div class="quantity"><input id="qty" type="number" value="10" min="0" max="9999" step="1" required><em>Stück</em><button type="button" id="fail">Fehler testen</button></div>
+<small id="hint">Mit 0 Stück löst du einen Rollback aus.</small>
+</div></div>
+<button class="submit" id="commit" disabled>Commit ausführen <span>→</span></button>
+<small class="note">Lokale Testdaten · Jeder Durchlauf startet neu.</small>
+</form>
+<div class="output">
+<div class="tabs"><button id="abap" aria-pressed="true">ABAP</button><button id="json" aria-pressed="false">JSON</button><button id="answer" aria-pressed="false">Antwort</button><button id="copy">Kopieren</button></div>
+<pre tabindex="0"><code id="code">ABAP wird geladen …</code></pre>
+<div class="status" id="status" aria-live="polite"><b id="title">Bereit zum Ausführen</b><p id="detail">Die HU-Nummer und die Materialnummer werden beim Commit aufgelöst.</p></div>
+</div>
+</section>
+<section id="generator">
+<div class="eyebrow">Unter der Haube</div><h2>Was erzeugt der Generator?</h2>
+<p>Im Interface stehen die Methoden, ihre Parameter und die Ergebnisfelder. Daraus erzeugt der Generator den ABAP-Code für beide Seiten.</p>
+<div class="grid">
+<article><a href="https://github.com/abap-api/api/blob/main/src/business/zapi_if_sd_hu.intf.abap">01 &nbsp; Interface ↗</a><h3>Vertrag definieren</h3><p>Für eine bestehende HU gibst du die Nummer an. Für eine neue HU verwendest du <code>ref_exidv( )</code> als Verweis auf ihr späteres Ergebnis.</p></article>
+<article><a href="https://github.com/abap-api/api/blob/main/src/remote/zapi_cl_remote.clas.abap">02 &nbsp; Client ↗</a><h3>Aufrufe sammeln</h3><p>Die Session merkt sich die Reihenfolge. Im Remote-Modus übersetzt der Client die Verweise in Auftragsnummern und sendet ein gemeinsames Paket.</p></article>
+<article><a href="https://github.com/abap-api/api/blob/main/src/server/common/zapi_cl_dispatch.clas.abap">03 &nbsp; Dispatcher ↗</a><h3>Gemeinsam ausführen</h3><p>Der Dispatcher prüft das Paket. Der Mock führt die Aufträge aus und übernimmt die Änderungen erst, wenn alle Schritte erfolgreich waren.</p></article>
+</div><a class="doc" href="https://github.com/abap-api/api/tree/main/generator">Eigenes Business-Interface hinzufügen ↗</a>
+</section>
+<footer>ABAP API · Im Browser ausgeführtes ABAP mit Mock-Daten. Keine SAP-Verbindung. <a href="./licenses.txt">Lizenzen</a></footer>
+</main><script type="module" src="./app.mjs"></script>
+</body></html>

@@ -1,8 +1,10 @@
 # ABAP API
 
-One abapGit repository for technical utilities and business objects. The installation branch selects the ABAP platform. Applications will choose embedded, remote or mock access at runtime.
+[Try the interactive demo](https://abap-api.github.io/api/) · [Add a business object](https://github.com/abap-api/api/tree/main/generator)
 
-**Status** — The HU example supports local and remote execution against an in-memory mock. The generated ABAP client and dispatcher are tested over HTTP using Node.js. SAP destination adapters, HTTP service bindings and live SAP postings are still pending.
+One abapGit repository for technical utilities and business objects. The installation branch selects the ABAP platform. The factory selects direct mock execution or a remote client.
+
+**Status** — Material lookup, HU creation and packing can share one transaction. The generated ABAP client and dispatcher are tested over HTTP using Node.js. SAP destination adapters, HTTP service bindings and live SAP postings are still pending.
 
 ## Installation branches
 
@@ -77,15 +79,28 @@ api = zapi_cl_business=>remote( transport ).
 
 The loopback passes JSON to the generated dispatcher in memory. One commit sends the entire batch. The client converts the reference to a one-based operation number and the field name. The dispatcher recreates the typed handle for that request and calls the same HU interface. The server owns the executor.
 
-For an HTTP deployment, implement [zapi_if_transport](src/remote/zapi_if_transport.intf.abap) for your destination. On the backend, pass the authenticated request body and a server-selected executor to [zapi_cl_dispatch_hu](src/server/common/zapi_cl_dispatch_hu.clas.abap). Handle authorization before dispatch. A lost response can leave the outcome unknown. Do not retry a posting automatically.
+For an HTTP deployment, implement [zapi_if_transport](src/remote/zapi_if_transport.intf.abap) for your destination. On the backend, pass the authenticated request body and a server-selected executor to [zapi_cl_dispatch](src/server/common/zapi_cl_dispatch.clas.abap). Handle authorization before dispatch. A lost response can leave the outcome unknown. Do not retry a posting automatically.
 
 ### Regeneration on main
 
-The [business interface](src/business/zapi_if_sd_hu.intf.abap) declares the operations and result field. Run these commands on main after editing the contract.
+Mark a business interface with `"! @business`, declare its result fields and run the generator. It creates the factory, session, operation and reference types, typed result classes, batch routing, codecs, remote client and dispatcher. Mock and SAP behavior remain application code.
 
 ```sh
-python3 generator/hu/generate.py
-python3 generator/hu/generate.py --check
+python3 generator/generate.py
+python3 generator/generate.py --check
 ```
 
-Commit the generated ABAP and abapGit metadata together with the interface. CI rejects stale files and runs a loopback test and a localhost HTTP test on both installation variants. See the [HU generator notes](https://github.com/abap-api/api/tree/main/generator/hu) for the supported contract.
+See the [generator guide](https://github.com/abap-api/api/tree/main/generator) for the supported ABAP subset and a complete example.
+
+### Use two results in one call
+
+```abap
+DATA mat TYPE REF TO zapi_cl_mm_mat_read_result.
+api->begin( ).
+mat = api->mm_mat( )->read( iv_matnr = '4711' ).
+hu = api->sd_hu( )->create( iv_vhilm = 'PAL' iv_werks = '1000' ).
+api->sd_hu( )->pack_material(
+  io_matnr = mat->ref_matnr( ) io_exidv = hu->ref_exidv( )
+  iv_quantity = 10 iv_unit = 'ST' ).
+result = api->commit( ).
+```
