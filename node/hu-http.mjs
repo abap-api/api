@@ -70,6 +70,9 @@ try {
   assert.equal(failed.is_error.get(), 'X');
   assert.match(failed.message.get(), /quantity/);
   assert.equal(bad.exidv.get().trim(), "");
+  const mismatch = await pack({iv_exidv:first.exidv, iv_werks:"2000"}, 1);
+  assert.equal(mismatch.is_error.get(), 'X');
+  assert.match(mismatch.message.get(), /Plant/);
   const valid = JSON.stringify(requests[0]);
   for (const invalid of [valid + "!", valid.slice(0,-2), valid.replace('"1"', '"4"'),
       valid.replace('"create"', '"delete"'), valid.replace('1000','10000'),

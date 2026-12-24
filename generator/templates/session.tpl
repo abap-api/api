@@ -67,6 +67,9 @@ CLASS zapi_cl_session IMPLEMENTATION.
     DATA error TYPE string.
     CREATE OBJECT result.
     error = invalid.
+    IF executor IS NOT BOUND.
+      error = 'No business backend configured'.
+    ENDIF.
     IF error IS INITIAL AND operations IS NOT INITIAL.
       executor->execute( EXPORTING it_operations = operations
                          IMPORTING et_replies = replies ev_error = error ).

@@ -12,6 +12,7 @@ run=$(mktemp -d node/run-XXXXXXXX)
 trap 'rm -rf "$run"' EXIT
 git archive "$tree" src | tar -xf - -C "$run"
 cd "$run"
+python3 ../platform.py lint
 cat > abaplint.json <<JSON
 {
   "global": {"files": "/src/**/*.*"},
@@ -25,6 +26,7 @@ cat > abaplint.json <<JSON
 }
 JSON
 ../node_modules/.bin/abaplint
+python3 ../platform.py node
 ../node_modules/.bin/abap_transpile ../transpile.json
 node out/index.mjs
 node ../hu-http.mjs

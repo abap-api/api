@@ -10,6 +10,7 @@ cp node/site/index.html node/site/style.css node/public/
 cp node/site/*.mjs "$run/"
 (
   cd "$run"
+  python3 ../platform.py node
   ../node_modules/.bin/abap_transpile ../transpile.json
   ../node_modules/.bin/esbuild app.mjs --bundle --platform=browser --format=esm --minify --outfile=../public/app.mjs
   node smoke.mjs
