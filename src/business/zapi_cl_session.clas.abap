@@ -109,6 +109,10 @@ CLASS zapi_cl_session IMPLEMENTATION.
     ENDIF.
     op-sd_hu_pack_material-iv_quantity = iv_quantity.
     op-sd_hu_pack_material-iv_unit = iv_unit.
+    op-sd_hu_pack_material-iv_werks = iv_werks.
+    IF iv_werks IS SUPPLIED.
+      op-sd_hu_pack_material-has_werks = abap_true.
+    ENDIF.
     enqueue( operation = op handle = handle ).
   ENDMETHOD.
 
@@ -152,6 +156,9 @@ CLASS zapi_cl_session IMPLEMENTATION.
     DATA error TYPE string.
     CREATE OBJECT result.
     error = invalid.
+    IF executor IS NOT BOUND.
+      error = 'No business backend configured'.
+    ENDIF.
     IF error IS INITIAL AND operations IS NOT INITIAL.
       executor->execute( EXPORTING it_operations = operations
                          IMPORTING et_replies = replies ev_error = error ).

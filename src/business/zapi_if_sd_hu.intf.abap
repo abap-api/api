@@ -14,5 +14,6 @@ INTERFACE zapi_if_sd_hu PUBLIC.
               io_matnr           TYPE REF TO zapi_if_ref_matnr OPTIONAL
               VALUE(iv_quantity) TYPE zapi_if_types=>ty_quantity
               VALUE(iv_unit)     TYPE zapi_if_types=>ty_unit
+              VALUE(iv_werks)    TYPE zapi_if_types=>ty_werks OPTIONAL
     RETURNING VALUE(result) TYPE REF TO zapi_cl_result.
 ENDINTERFACE.

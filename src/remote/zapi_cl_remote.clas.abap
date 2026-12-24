@@ -69,6 +69,9 @@ CLASS zapi_cl_remote IMPLEMENTATION.
           ENDIF.
           body = body && ',"iv_quantity":' && zapi_cl_codec=>write_quantity( op-sd_hu_pack_material-iv_quantity ).
           body = body && ',"iv_unit":' && zapi_cl_codec=>write_unit( op-sd_hu_pack_material-iv_unit ).
+          IF op-sd_hu_pack_material-has_werks = abap_true.
+            body = body && ',"iv_werks":' && zapi_cl_codec=>write_werks( op-sd_hu_pack_material-iv_werks ).
+          ENDIF.
         WHEN OTHERS.
           RETURN.
       ENDCASE.
