@@ -13,7 +13,7 @@ i{border-radius:100%;width:8px;height:8px;background:#1aaf80;box-shadow:0 0 0 4p
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(35px,5vw,57px);letter-spacing:-.054em;line-height:1.1;margin:14px 0}
 p,small{color:var(--muted)}
-.hero p,#generator>p{max-width:750px;font-size:18px}
+.hero p,#aufbau>p{max-width:750px;font-size:18px}
 .board{display:grid;grid-template-columns:42% 58%;border-radius:19px;overflow:hidden;background:white;box-shadow:0 16px 38px #24385310,0 0 0 1px var(--line)}
 form{padding:28px 30px}
 .heading,.submit{justify-content:space-between}
@@ -37,6 +37,8 @@ select,.box,.quantity{margin-top:9px}
 .box{background:#f6f8fc;gap:12px;border-color:#e6ebf4;padding:8px 12px;font-weight:600}
 small{display:block;font-size:13px;font-weight:400}
 input{width:94px}
+.check{display:flex;align-items:center;gap:9px;font-weight:400;font-size:15px;margin-top:9px}.check input{width:auto}
+[hidden]{display:none!important}
 em{font-style:normal;color:var(--muted);font-size:14px;margin-left:10px}
 #fail{margin-left:auto;color:var(--blue);padding-right:0}
 #hint{margin-top:8px}
@@ -53,7 +55,7 @@ code{font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
 .k{color:#9dbfff}.s{color:#a4edc8}.c{color:#98a8c4}.f{color:#ffd396}
 .status{background:#1c2b47;padding:18px 26px;min-height:108px;border-top:1px solid #354563}
 .status p{color:#c4cfe4;font-size:14px;margin-top:6px}.ok b{color:#7aebc4}.bad b{color:#ffb19b}
-#generator{padding:72px 0 56px}
+#aufbau{padding:72px 0 56px}
 h2{font-size:34px;letter-spacing:-1.3px;margin:10px 0}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:30px 0}
 article{border-top:1px solid #c6d0e0;padding-top:20px}
@@ -61,4 +63,4 @@ article a,.doc{color:var(--blue);font-weight:600;font-size:15px}
 h3{margin:8px 0}
 footer{padding:24px 0 36px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{margin-left:8px}
 @media(max-width:940px){.board{grid-template-columns:1fr}.grid{grid-template-columns:1fr;gap:24px}.hero{padding:30px 0}main,nav{max-width:720px;padding:0 18px}pre{flex:0 0 auto;max-height:450px}#explain{min-height:0}}
-@media(max-width:540px){nav{gap:12px;font-size:13px;height:62px}strong{font-size:16px;gap:6px}.hero p,#generator>p{font-size:16px}form{padding:20px 16px}.step{padding-left:34px}.tabs{gap:0;padding:0 6px}.tabs button,#copy{font-size:12px;padding:15px 7px}.quantity input{width:63px}#fail{font-size:12px;padding-left:3px}pre{padding:17px 13px}code{font-size:12px}.status{padding:17px}.board{display:block}.output{display:block}select{font-size:14px}.modes button{padding:6px 9px}}
+@media(max-width:540px){nav{gap:12px;font-size:13px;height:62px}strong{font-size:16px;gap:6px}.hero p,#aufbau>p{font-size:16px}form{padding:20px 16px}.step{padding-left:34px}.tabs{gap:0;padding:0 6px}.tabs button,#copy{font-size:12px;padding:15px 7px}.quantity input{width:63px}#fail{font-size:12px;padding-left:3px}pre{padding:17px 13px}code{font-size:12px}.status{padding:17px}.board{display:block}.output{display:block}select{font-size:14px}.modes button{padding:6px 9px}}

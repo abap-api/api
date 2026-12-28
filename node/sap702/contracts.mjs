@@ -35,7 +35,9 @@ function validateCall(stmt, at, scope) {
       continue;
     }
     if (section === "EXCEPTIONS") {
-      assert(/^OTHERS\s*=\s*\d+$/i.test(part.concatTokens()), at+" unreviewed exception mapping");
+      for (const mapping of part.getChildren()) {
+        assert(/^(ERROR_MESSAGE|OTHERS)\s*=\s*\d+$/i.test(mapping.concatTokens()), at+" unreviewed exception mapping");
+      }
       continue;
     }
     assert(fm[section], at+" "+name+" unexpected "+section);
@@ -51,6 +53,9 @@ function validateCall(stmt, at, scope) {
 
 function validateSelect(stmt, at) {
   const tables = stmt.findAllExpressions(E.DatabaseTable).map(t=>t.concatTokens().toUpperCase());
+  // A table this repository ships is checked by the syntax check against its own definition.
+  const own = tables.length === 1 && registry.getObject("TABL", tables[0]);
+  if (own && !registry.isDependency(own)) return;
   assert(tables.length === 1 && spec.tables[tables[0]], at+" unreviewed SQL source "+tables);
   const fields = stmt.findAllExpressions(E.SQLFieldName);
   assert(fields.length, at+" no static SQL fields");

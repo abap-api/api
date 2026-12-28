@@ -1,49 +1,78 @@
-# SAP integration preview
+# SAP integration
 
-This code has not been activated or executed in an SAP system. No service is activated by installation. Use an isolated development system and test data before considering production use.
+This code has not been activated or executed on an SAP system. Installation activates no service. Use a sandbox and test data first, and work through the checklist at the end.
 
-## Client selection
+## Calling the system itself
 
 ```abap
-DATA api TYPE REF TO zapi_if_business.
-api = zapi_cl_business=>destination( 'ZAPI_TEST' ).
+hu = zapi_cl_hu=>embedded( ).
+materials = zapi_cl_material=>embedded( ).
 ```
 
-On Standard ABAP use an SM59 HTTPS destination including the service path. On BTP use a destination with the endpoint URL and supported authentication. For an S/4 communication arrangement, pass the communication scenario and outbound service ID explicitly.
+The Standard variant needs the classic logistics components.
+
+- **Handling units** use `BAPI_HU_CREATE` (header and items in one call) and `BAPI_HU_PACK` (one call per item). Messages of type E, A and X of the return table, and messages the modules raise, become `zapi_cx_error`. The material number goes through `CONVERSION_EXIT_MATN1_INPUT` and into the long material field where the BAPI structure has one. Units are SAP internal units. Batches and storage locations are passed through; serial numbers, EWM and nested handling units are not covered.
+- **The API never commits.** The handling unit modules keep their state in the function group until the LUW ends. After `zapi_cx_error`, roll back (`BAPI_TRANSACTION_ROLLBACK`) before the next call; after a call that returned, commit (`BAPI_TRANSACTION_COMMIT`) when your own changes are complete.
+- **Materials** read `MARA`, `MAKT` in the logon language and the unrestricted-use stock of `MARD` per plant. The material group is checked with `M_MATE_WGR`, each plant with `M_MATE_WRK`. Enforce further visibility rules of your installation in your own implementation of `zapi_if_material`.
+
+## Calling another system
 
 ```abap
 DATA transport TYPE REF TO zapi_cl_destination.
-CREATE OBJECT transport EXPORTING iv_name = 'Z_SCENARIO' iv_service = 'Z_SERVICE'.
-api = zapi_cl_business=>remote( transport ).
+CREATE OBJECT transport
+  EXPORTING
+    iv_name = 'ZAPI_TEST'.
+hu = zapi_cl_hu=>remote( transport ).
 ```
 
-Keep destination names in trusted server configuration. Configure TLS, endpoint allowlisting and identity propagation in the destination. The sample expects JSON over POST and HTTP 200 for a batch response, including business errors. An interrupted or malformed response leaves commit status unknown. Reconcile it in SAP before resubmission. No automatic replay, cookie session or CSRF token negotiation is implemented.
+On Standard ABAP the name is an SM59 HTTPS destination including the service path. On ABAP Cloud it is a destination of the destination service, or with `iv_service` a communication scenario and its outbound service. Keep the name in trusted configuration; configure TLS and the identity of the caller in the destination.
 
-## Embedded execution
+A missing or malformed answer raises `zapi_cx_unknown` with the request id. Repeating the call with that id is safe: the server posts a request id once (see the README). No cookie session and no CSRF token negotiation are implemented.
+
+## Serving the API
+
+Create a subclass of `zapi_cl_http_service` and register in it what the authenticated caller may use:
 
 ```abap
-api = zapi_cl_business=>embedded( ).
+CLASS zcl_my_api DEFINITION PUBLIC FINAL INHERITING FROM zapi_cl_http_service CREATE PUBLIC.
+  PROTECTED SECTION.
+    METHODS register REDEFINITION.
+ENDCLASS.
+
+CLASS zcl_my_api IMPLEMENTATION.
+  METHOD register.
+    DATA handler TYPE REF TO zapi_cl_hu_handler.
+    AUTHORITY-CHECK OBJECT 'ZAPI_HU' ID 'ACTVT' FIELD '01'.   " your own object
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    CREATE OBJECT handler
+      EXPORTING
+        io_backend = zapi_cl_hu=>embedded( ).
+    io_dispatch->register( iv_object  = `hu`
+                           io_handler = handler ).
+  ENDMETHOD.
+ENDCLASS.
 ```
 
-The Standard implementation requires classic logistics components. Material lookup reads MAKT and aggregates MARD unrestricted-use stock by plant. Test short material numbers only, SAP internal units, authorizations and plant selection. The example uses plant and material group checks. Enforce all additional business and stock visibility rules of the installation in a customer implementation before granting access.
+What is not registered cannot be called. Choose the backend on the server; never take a class, a destination or a backend from the request. For restrictions per plant or per operation, pass your own implementation of the business interface that checks and then delegates.
 
-The HU path uses BAPI_HU_CREATE and BAPI_HU_PACK. For a reference to a new HU the plant is inherited. When packing an existing HU pass iv_werks explicitly. Batch-managed materials, serial numbers, storage-location-specific packing, EWM and extended material numbers are outside this preview.
+Bind the subclass to an ICF service with logon on Standard, or to an HTTP service with an inbound communication arrangement on ABAP Cloud. Use HTTPS, least privilege and a request size limit (the JSON reader stops at 1,048,576 characters). The service accepts `POST` with a JSON content type and answers 405 or 415 otherwise.
 
-**A write batch owns the entire current SAP LUW**, including earlier uncommitted changes. Call it only from a clean dedicated LUW. Do not call from RAP behavior implementations, update tasks or a caller-owned transaction. HU buffers are reset at batch boundaries. Confirm the combination supports packing before commit on the actual SAP release.
+**One request is one LUW.** A write runs like this:
 
-The generic Cloud branch can run on BTP without a local S/4 system. Without an injected backend, embedded calls return an error. For local S/4 Cloud use a release-specific implementation of zapi_if_batch via `api = zapi_cl_business=>embedded( backend )`. For remote SAP use the destination client. No local RAP HU mapping is shipped.
+1. The request id is inserted into table `ZAPI_REQUEST`. A second request with the same id waits on that row.
+2. The operation runs.
+3. The answer is stored in the row and committed together with the posting (`BAPI_TRANSACTION_COMMIT` with wait). On an error everything is rolled back, the row included, so the id stays free.
 
-## Inbound service
+A repeated id of the same user and the same operation gets the stored answer. An id of another user or another operation is refused. The table is never cleaned up: delete rows older than the period in which your clients repeat requests (`CREATED_AT` is a UTC time stamp).
 
-Create a concrete subclass of zapi_cl_http_service for your system. Its authorized_backend method must return an initial reference for unauthorized callers. For permitted callers return a server-selected executor that enforces per-operation and plant restrictions. Never accept a destination, class name or backend choice from the request. The dispatcher checks the decoded operations and references before invoking that executor.
+## Checklist for the first system
 
-Bind the subclass to an authenticated ICF service on Standard or an HTTP service and inbound communication arrangement in Cloud. Use HTTPS, least privilege and request-size limits. Preserve the platform's request forgery protections. No anonymous access, mock destination or privileged technical user is provisioned here.
-
-## Integration checklist
-
-1. Activate the selected distribution in a sandbox. Check the HTTP method signatures, BAPI structures, SAP authorizations and destination configuration there.
-2. Check unauthenticated and unauthorized requests, wrong verbs and content types. Confirm they cause no business operations.
-3. Read a known material with and without a plant filter and compare with authorized stock in SAP.
-4. Create and pack one test HU. Confirm one persisted HU and the correct quantity in a separate session.
-5. Repeat with zero quantity on the last item. Verify that neither HU nor item was persisted, check the update log and ensure the next request has clean buffers.
-6. Verify unknown commit outcome handling in a controlled test, without automatically repeating the write.
+1. Activate the selected branch in a sandbox. Activation is the first real syntax check of the SAP-specific classes: the BAPI structures, the HTTP interfaces and the table.
+2. Call the service without logon, without authorization, with a wrong verb and a wrong content type. Nothing may be posted.
+3. Read a known material with and without a plant and compare with the stock in SAP.
+4. Create one handling unit with items through the service. Confirm in a separate session that exactly one exists with the right content.
+5. Repeat the request with the same `request_id`. Confirm the same answer and still one handling unit.
+6. Send a request whose last item has quantity 0. Confirm that no handling unit and no row in `ZAPI_REQUEST` exist afterwards, and that the same id can then be used for a valid request.
+7. Call `embedded( )` twice in one session with a rollback after a refused call, to confirm the function group state is clean on your release.
