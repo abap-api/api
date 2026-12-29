@@ -2,9 +2,9 @@
 
 The standard matrix job runs these checks on the assembled installation branch before the Node substitutions. Any failure blocks publication. From a committed checkout run `npm ci --prefix node --ignore-scripts` followed by `bash node/check.sh standard`.
 
-1. Fetch the exact [open-abap-core](https://github.com/open-abap/open-abap-core) commit from core.rev or use OPEN_ABAP_CORE. Extract its source into a temporary dependency tree. Never execute that dependency as application code. Model classic MATNR as 18 characters in this copy only.
-2. Generate limited ECC Dictionary metadata from contract.json. Run abaplint with the v702 parser, strict external type resolution, 7.02 method chaining, mixed returning, downport detection, DDIC, includes, XML and class consistency, duplicate implementations, inheritance and the 255-character line limit. No automatic fixes.
-3. Inspect parsed static function calls and single-table SELECTs. Check reviewed names, directions, required bindings, simple operands, DDIC structure names, table row types, character lengths and known SQL columns. The contract is written from the caller's perspective. Required bindings also include project requirements such as checking RETURN and obtaining HUKEY.
+1. Take the [open-abap-core](https://github.com/open-abap/open-abap-core) commit pinned in ../core.rev (or OPEN_ABAP_CORE) as the dependency tree. Never execute that dependency as application code. Model classic MATNR as 18 characters in this copy only.
+2. Generate limited ECC Dictionary metadata from contract.json. Run abaplint with the v702 parser, strict external type resolution, 7.02 method chaining, mixed returning, downport detection, DDIC, includes, XML and class consistency, the abapGit file rules, unused declarations, checks after ASSIGN, duplicate implementations, inheritance and the 255-character line limit. No automatic fixes.
+3. Inspect parsed static function calls and single-table SELECTs on SAP tables. Check reviewed names, directions, required bindings, simple operands, DDIC structure names, table row types, character lengths and known SQL columns. The contract is written from the caller's perspective. Required bindings also include project requirements such as checking RETURN and obtaining HUKEY. The classic exceptions ERROR_MESSAGE and OTHERS may be mapped on every call.
 4. Check a positive fixture and reject nine mutations. The temporary lint fixture and all dependency metadata stay out of both abapGit branches.
 
 ## Updating the model

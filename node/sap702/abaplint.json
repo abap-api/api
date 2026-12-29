@@ -20,6 +20,21 @@
     "method_implemented_twice": true,
     "superclass_final": true,
     "unknown_types": true,
-    "xml_consistency": true
+    "xml_consistency": true,
+    "xml_bom": true,
+    "xml_indentation": true,
+    "local_testclass_consistency": true,
+    "final_newline": true,
+    "whitespace_end": true,
+    "subrc_after_assign": true,
+    "is_assigned_in_loop": true,
+    "changing_sorted_line": true,
+    "unused_variables": {"skipNames": ["io_dispatch"]},
+    "unused_types": true,
+    "unused_methods": true,
+    "unreachable_code": true,
+    "identical_conditions": true,
+    "empty_statement": true,
+    "exit_or_check": true
   }
 }
