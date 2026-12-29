@@ -1,106 +1,119 @@
 # ABAP API
 
-[Try the interactive demo](https://abap-api.github.io/api/) · [Add a business object](https://github.com/abap-api/api/tree/main/generator)
+[Try the interactive demo](https://abap-api.github.io/api/) · [Add a business object](#add-a-business-object) · [SAP integration](SAP.md)
 
-One abapGit repository for technical utilities and business objects. The installation branch selects the ABAP platform. The factory selects direct mock execution or a remote client.
+Business operations of an SAP system behind one ABAP interface per business object. The same call runs on the system itself, against a mock, or over HTTP against another system.
 
-**Status** — Material lookup, HU creation and packing can share one transaction. The generated ABAP client and dispatcher are tested over HTTP using Node.js. See the [SAP integration preview](SAP.md) for destination clients, HTTP service base classes and the experimental Standard ABAP batch executor. These adapters require SAP-side verification and configuration.
+**Status** — Handling units (create with items, pack) and material lookup. The shared code and the Standard variant are written in ABAP 7.02 syntax. Everything is tested without an SAP system: strict 7.02 and ABAP Cloud syntax checks, ABAP Unit through a transpiler, and the ABAP client against the ABAP server over a real HTTP connection. **Nothing here has been activated or run on an SAP system yet.** Read [SAP.md](SAP.md) before a first installation.
+
+## Create a handling unit with its content
+
+One operation is one business action: one structure in, one structure out. It succeeds as a whole or raises.
+
+```abap
+DATA hu TYPE REF TO zapi_if_hu.
+DATA request TYPE zapi_if_hu=>ty_create_request.
+DATA item TYPE zapi_if_hu=>ty_item.
+DATA created TYPE zapi_if_hu=>ty_create_response.
+DATA error TYPE REF TO zapi_cx_error.
+
+hu = zapi_cl_hu=>mock( ).            " or embedded( ), or remote( transport )
+
+request-vhilm = 'PAL'.
+request-werks = '1000'.
+item-matnr    = '4711'.
+item-quantity = 10.
+item-unit     = 'ST'.
+APPEND item TO request-items.
+
+TRY.
+    created = hu->create( request ).
+    " created-exidv is the number of the new handling unit
+  CATCH zapi_cx_error INTO error.
+    " error->get_text( ) is the first error, error->messages holds all messages
+  CATCH zapi_cx_unknown.
+    " only a remote call raises this, see below
+ENDTRY.
+```
+
+| Factory | What runs |
+| --- | --- |
+| `zapi_cl_hu=>embedded( )` | The SAP modules of this system. |
+| `zapi_cl_hu=>mock( )` | Handling units in memory, each instance its own. Validates required fields and quantities; it does not simulate customizing, stock or locks. |
+| `zapi_cl_hu=>remote( transport )` | A server, through an implementation of [zapi_if_transport](src/core/zapi_if_transport.intf.abap) such as `zapi_cl_destination`. |
+| `zapi_cl_hu=>loopback( )` | The mock behind the JSON protocol, without a network. For tests. |
+
+`zapi_cl_material` has the same four methods for [zapi_if_material](src/material/zapi_if_material.intf.abap).
+
+## Who commits
+
+- **Local (`embedded`)**: the API never commits and never rolls back. The caller owns the LUW: commit after a call that returned, roll back after one that raised. A call can therefore be combined with other changes of the caller in one LUW.
+- **Remote**: the server runs one request as one LUW. It commits when the operation returned and rolls back when it raised. The client has nothing to commit.
+
+## Errors and repetition
+
+- `zapi_cx_error` — the operation was refused. Nothing was changed. `messages` holds every message of the SAP modules (type, id, number, text, variables).
+- `zapi_cx_unknown` — only from a remote call: no valid answer arrived, so the outcome is open. The exception carries the `request_id` of the attempt. Repeat the same call with that id:
+
+```abap
+DATA unknown TYPE REF TO zapi_cx_unknown.
+TRY.
+    created = hu->create( request ).
+  CATCH zapi_cx_unknown INTO unknown.
+    created = hu->create( is_request    = request
+                          iv_request_id = unknown->request_id ).
+ENDTRY.
+```
+
+The server records the answer of a write under its request id in the same LUW as the posting. A repeated id returns the recorded answer and posts nothing. If the first attempt never reached the server, the repetition is the first execution. Keep the id (for example in your own document) when the repetition happens later than the call.
+
+## The protocol
+
+One JSON POST per operation. Members are named after the ABAP components; unknown members are ignored, missing ones stay initial. Quantities are written as strings and read from strings or numbers.
+
+```json
+{"version": 1, "operation": "hu.create", "request_id": "5F1C…", "data":
+  {"vhilm": "PAL", "werks": "1000", "items": [{"matnr": "4711", "quantity": "10.000", "unit": "ST"}]}}
+```
+
+```json
+{"status": "ok", "data": {"exidv": "00000000001000000001"}}
+{"status": "error", "messages": [{"type": "E", "id": "HUFUNCTIONS", "number": "101", "text": "…"}]}
+```
+
+HTTP status 200 carries every answer of the API, including refusals. A write needs a `request_id` of up to 32 characters; a read needs none. Any client that speaks HTTP and JSON can call the server.
 
 ## Installation branches
 
-| Branch | Target | Platform packages |
+| Branch | Target | Syntax |
 | --- | --- | --- |
-| [standard](https://github.com/abap-api/api/tree/standard) | Standard ABAP, targeting 7.02 and later | Standard implementations |
-| [cloud](https://github.com/abap-api/api/tree/cloud) | ABAP Cloud | Cloud implementations |
+| [standard](https://github.com/abap-api/api/tree/standard) | Standard ABAP, 7.02 and later | ABAP 7.02 throughout |
+| [cloud](https://github.com/abap-api/api/tree/cloud) | ABAP Cloud | Shared code in 7.02 syntax; the classes under core/cloud use what ABAP Cloud requires (strict SQL, released APIs) |
 
-In abapGit, select the branch for your system and a short root package name such as ZAPI. Both distributions include the shared packages. Install only one variant per namespace.
+In abapGit, select the branch for your system and a short root package name such as ZAPI. Install only one variant per namespace. The Cloud branch has no local implementation of the business objects (there is no released API this repository could call on every system): use it as a client of a remote system, or pass your own implementation of the interface.
 
 ## Development
 
-Make changes on [main](https://github.com/abap-api/api/tree/main). It contains both platform variants, which may define the same ABAP object names. Use the generated branches for installation.
+Make changes on [main](https://github.com/abap-api/api/tree/main). It contains both platform variants, which define the same class names. A push to main publishes both installation branches; direct edits there are replaced on the next build.
 
 | Source under src/ | Purpose |
 | --- | --- |
-| technical/{common,standard,cloud} | Technical utilities and platform adapters |
-| business | Business interfaces, types and factory |
-| embedded/{standard,cloud} | Local SAP implementations |
-| remote | Remote clients |
-| server/{common,standard,cloud} | Shared dispatcher and platform HTTP handlers |
-| mock | Test data and mock implementations |
+| core | Types, exceptions, JSON, the client and server side of the protocol |
+| core/{standard,cloud} | Destination client, HTTP service base class, the LUW of a write request, BAPI helpers |
+| hu, material | One package per business object: interface, factory, mock, remote client, server handler |
+| hu/{standard,cloud}, material/{standard,cloud} | The implementation on the system itself |
 
-Pull requests validate both distributions. A push to main publishes changed trees to both installation branches in one atomic push. Each branch has its own history. Generated commits identify the source commit on main. Direct edits to installation branches will be replaced on the next build.
+`bash build/build.sh standard` (or `cloud`) builds the Git tree of an installation branch from HEAD without changing the checkout. See [node/](node/) for the checks.
 
-Run `bash generator/build.sh standard` or `bash generator/build.sh cloud` from the repository root to build a Git tree from HEAD without changing your checkout. Inspect the result with `git ls-tree -r <tree-id>`. CI checks the package layout, XML and ABAP syntax, then runs the transpiled ABAP Unit tests. SAP system activation is still unverified.
+## Add a business object
 
-## Create and pack a handling unit
+Everything is written by hand; there is no generator. For an object `order`:
 
-Use the same [HU interface](src/business/zapi_if_sd_hu.intf.abap) for immediate calls and queued operations.
+1. `zapi_if_order` — the request and response structures and one method per operation, `RAISING zapi_cx_error zapi_cx_unknown`. A write takes `iv_request_id TYPE zapi_if_types=>ty_request_id OPTIONAL`. Make an operation as large as the business action: what must succeed together belongs in one request.
+2. `zapi_cl_order_mock` — the behaviour without a system.
+3. `zapi_cl_order_embedded` in `standard/` and `cloud/` — the SAP modules. Never commit there. Add every function module and table it uses to [node/sap702/contract.json](node/sap702/contract.json).
+4. `zapi_cl_order_remote` — one line per operation: ``remote->call( iv_operation = `order.create` iv_write = abap_true … )``.
+5. `zapi_cl_order_handler` — parses the request, calls the backend, writes the answer; `is_write` says which actions change data.
+6. `zapi_cl_order` — the factory.
 
-```abap
-DATA api TYPE REF TO zapi_if_business.
-DATA hu TYPE REF TO zapi_cl_hu_create_result.
-DATA result TYPE REF TO zapi_cl_result.
-DATA exidv TYPE zapi_if_types=>ty_exidv.
-
-api = zapi_cl_business=>mock( ).
-api->begin( ).
-hu = api->sd_hu( )->create( iv_vhilm = 'PAL' iv_werks = '1000' ).
-api->sd_hu( )->pack_material(
-  io_exidv    = hu->ref_exidv( )
-  iv_matnr    = '4711'
-  iv_quantity = 10
-  iv_unit     = 'ST' ).
-result = api->commit( ).
-
-IF result->is_error = abap_false.
-  exidv = hu->exidv.
-  " Add another item immediately using the known number.
-  result = api->sd_hu( )->pack_material(
-    iv_exidv    = exidv
-    iv_matnr    = '4712'
-    iv_quantity = 1
-    iv_unit     = 'ST' ).
-ENDIF.
-```
-
-- Supply exactly one of `iv_exidv` (number) and `io_exidv` (typed handle). A handle must point to an earlier create in the same active transaction. Use the number after commit.
-- Results are pending until commit or rollback. Check `result->is_error` and `result->message` after commit. A failed operation cancels the entire batch. Call `api->rollback( )` to discard a pending batch.
-- Each mock instance owns its data. It validates required fields, HU existence and positive quantities. It does not simulate SAP customizing, inventory or locking.
-
-## Try the generated HU client and dispatcher
-
-Use this initialization in place of `api = zapi_cl_business=>mock( )` in the example above.
-
-```abap
-DATA transport TYPE REF TO zapi_cl_hu_loopback.
-CREATE OBJECT transport.
-api = zapi_cl_business=>remote( transport ).
-```
-
-The loopback passes JSON to the generated dispatcher in memory. One commit sends the entire batch. The client converts the reference to a one-based operation number and the field name. The dispatcher recreates the typed handle for that request and calls the same HU interface. The server owns the executor.
-
-For an HTTP deployment, implement [zapi_if_transport](src/remote/zapi_if_transport.intf.abap) for your destination. On the backend, pass the authenticated request body and a server-selected executor to [zapi_cl_dispatch](src/server/common/zapi_cl_dispatch.clas.abap). Handle authorization before dispatch. A lost response can leave the outcome unknown. Do not retry a posting automatically.
-
-### Regeneration on main
-
-Mark a business interface with `"! @business`, declare its result fields and run the generator. It creates the factory, session, operation and reference types, typed result classes, batch routing, codecs, remote client and dispatcher. Mock and SAP behavior remain application code.
-
-```sh
-python3 generator/generate.py
-python3 generator/generate.py --check
-```
-
-See the [generator guide](https://github.com/abap-api/api/tree/main/generator) for the supported ABAP subset and a complete example.
-
-### Use two results in one call
-
-```abap
-DATA mat TYPE REF TO zapi_cl_mm_mat_read_result.
-api->begin( ).
-mat = api->mm_mat( )->read( iv_matnr = '4711' ).
-hu = api->sd_hu( )->create( iv_vhilm = 'PAL' iv_werks = '1000' ).
-api->sd_hu( )->pack_material(
-  io_matnr = mat->ref_matnr( ) io_exidv = hu->ref_exidv( )
-  iv_quantity = 10 iv_unit = 'ST' ).
-result = api->commit( ).
-```
+[src/material](src/material) is the smallest complete example, [src/hu](src/hu) one with writes. Changing a structure is compatible as long as components are only added.
